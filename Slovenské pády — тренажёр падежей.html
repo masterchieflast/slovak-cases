@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Slovenské pády — тренажёр падежей</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#dcdcd4;--ac:#1f5fbf;--g:#1e8a4c;--gb:#dff3e6;--b:#c23a2e;--bb:#fbe3e0;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#ececea;--mut:#9a9a94;--card:#222427;--bd:#3a3d41;--ac:#6ea2f5;--g:#58c783;--gb:#173826;--b:#ef7b70;--bb:#40201d}}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#ececea;--mut:#9a9a94;--card:#222427;--bd:#3a3d41;--ac:#6ea2f5;--g:#58c783;--gb:#173826;--b:#ef7b70;--bb:#40201d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:20px;margin:6px 0}h3{font-size:14px;color:var(--mut);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.tabs{display:flex;gap:8px;margin:8px 0}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac);width:100%;margin-top:10px;padding:11px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+.g{display:flex;flex-wrap:wrap;gap:6px}.lb{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;cursor:pointer}
+.bar{display:flex;justify-content:space-between;color:var(--mut);font-size:14px}
+.pr{font-size:20px;margin-bottom:12px}.pr small{color:var(--mut)}.bl{border-bottom:2px solid var(--ac);padding:0 14px}
+input[type=text],#in{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg)}
+.keys{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.k{padding:5px 9px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opt{padding:12px;text-align:center;font-size:17px}
+.opt.g,.ch.g{background:var(--gb);border-color:var(--g)}.opt.b,.ch.b{background:var(--bb);border-color:var(--b)}
+.fb{margin-top:12px;padding:10px;border-radius:10px}.fb.g{background:var(--gb)}.fb.b{background:var(--bb)}.inf{font-size:14px;color:var(--mut);margin-top:4px}
+.nav{display:flex;gap:8px;justify-content:space-between;margin:10px 0}.nav button{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.ch{padding:3px 0;width:38px;font-size:13px}.ch.cur{outline:2px solid var(--ac)}
+details{border:1px solid var(--bd);border-radius:10px;margin:6px 0;padding:6px 10px;background:var(--card)}summary{cursor:pointer}
+table{border-collapse:collapse;margin:6px 0;width:100%}td,th{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left}
+li{margin:4px 0}
+</style></head><body><main>
+<h1>Slovenské pády · тренажёр падежей</h1>
+<div class="tabs"><button onclick="setup()">Тренажёр</button><button onclick="refv()">Справочник</button></div>
+<div id="app"></div></main>
+<script>
+const CS=["Nominatív","Genitív","Datív","Akuzatív","Lokál","Inštrumentál"],CQ=["kto? čo?","koho? čoho?","komu? čomu?","koho? čo?","o kom? o čom?","s kým? s čím?"],CK={N:0,G:1,D:2,A:3,L:4,I:5};
+const $=s=>document.querySelector(s),R=a=>a[Math.random()*a.length|0],sp=s=>s?s.split(","):[];
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// lemma, ru, cat, sg(N,G,D,A,L,I), pl
+const N=[
+["chlap","мужчина","m","chlap,chlapa,chlapovi,chlapa,chlapovi,chlapom","chlapi,chlapov,chlapom,chlapov,chlapoch,chlapmi"],
+["stôl","стол","m","stôl,stola,stolu,stôl,stole,stolom","stoly,stolov,stolom,stoly,stoloch,stolmi"],
+["hrad","замок","m","hrad,hradu,hradu,hrad,hrade,hradom","hrady,hradov,hradom,hrady,hradoch,hradmi"],
+["dom","дом","m","dom,domu,domu,dom,dome,domom","domy,domov,domom,domy,domoch,domami"],
+["žena","женщина","f","žena,ženy,žene,ženu,žene,ženou","ženy,žien,ženám,ženy,ženách,ženami"],
+["ulica","улица","f","ulica,ulice,ulici,ulicu,ulici,ulicou","ulice,ulíc,uliciam,ulice,uliciach,ulicami"],
+["škola","школа","f","škola,školy,škole,školu,škole,školou","školy,škôl,školám,školy,školách,školami"],
+["kniha","книга","f","kniha,knihy,knihe,knihu,knihe,knihou","knihy,kníh,knihám,knihy,knihách,knihami"],
+["matka","мать","f","matka,matky,matke,matku,matke,matkou","matky,matiek,matkám,matky,matkách,matkami"],
+["dlaň","ладонь","f","dlaň,dlane,dlani,dlaň,dlani,dlaňou","dlane,dlaní,dlaniam,dlane,dlaniach,dlaňami"],
+["kosť","кость","f","kosť,kosti,kosti,kosť,kosti,kosťou","kosti,kostí,kostiam,kosti,kostiach,kosťami"],
+["mesto","город","n","mesto,mesta,mestu,mesto,meste,mestom","mestá,miest,mestám,mestá,mestách,mestami"],
+["auto","машина","n","auto,auta,autu,auto,aute,autom","autá,áut,autám,autá,autách,autami"],
+["srdce","сердце","n","srdce,srdca,srdcu,srdce,srdci,srdcom","srdcia,sŕdc,srdciam,srdcia,srdciach,srdcami"],
+["námestie","площадь","n","námestie,námestia,námestiu,námestie,námestí,námestím","námestia,námestí,námestiam,námestia,námestiach,námestiami"],
+["dievča","девочка","n","dievča,dievčaťa,dievčaťu,dievča,dievčati,dievčaťom","dievčatá,dievčat,dievčatám,dievčatá,dievčatách,dievčatami"],
+["pán","господин","x","pán,pána,pánovi,pána,pánovi,pánom","páni,pánov,pánom,pánov,pánoch,pánmi"],
+["priateľ","друг","x","priateľ,priateľa,priateľovi,priateľa,priateľovi,priateľom","priatelia,priateľov,priateľom,priateľov,priateľoch,priateľmi"],
+["učiteľ","учитель","x","učiteľ,učiteľa,učiteľovi,učiteľa,učiteľovi,učiteľom","učitelia,učiteľov,učiteľom,učiteľov,učiteľoch,učiteľmi"],
+["brat","брат","x","brat,brata,bratovi,brata,bratovi,bratom","bratia,bratov,bratom,bratov,bratoch,bratmi"],
+["kôň","конь","x","kôň,koňa,koňovi,koňa,koňovi,koňom","kone,koní,koňom,kone,koňoch,koňmi"],
+["človek","человек","x","človek,človeka,človekovi,človeka,človekovi,človekom","ľudia,ľudí,ľuďom,ľudí,ľuďoch,ľuďmi"],
+["dieťa","ребёнок","x","dieťa,dieťaťa,dieťaťu,dieťa,dieťati,dieťaťom","deti,detí,deťom,deti,deťoch,deťmi"],
+["oko","глаз","x","oko,oka,oku,oko,oku,okom","oči,očí,očiam,oči,očiach,očami"],
+["ucho","ухо","x","ucho,ucha,uchu,ucho,uchu,uchom","uši,uší,ušiam,uši,ušiach,ušami"],
+["dvere","дверь (только мн.)","x","","dvere,dverí,dverám,dvere,dverách,dverami"],
+["peniaze","деньги (только мн.)","x","","peniaze,peňazí,peniazom,peniaze,peniazoch,peniazmi"],
+["okuliare","очки (только мн.)","x","","okuliare,okuliarov,okuliarom,okuliare,okuliaroch,okuliarmi"],
+["rodičia","родители (только мн.)","x","","rodičia,rodičov,rodičom,rodičov,rodičoch,rodičmi"],
+["Košice","Кошице (только мн.)","x","","Košice,Košíc,Košiciam,Košice,Košiciach,Košicami"]];
+// label, ru, cat, forms(N,G,D,A,L,I); "/" = варианты
+const P=[
+["ja","я","p","ja,mňa,mne/mi,mňa/ma,mne,mnou"],["ty","ты","p","ty,teba,tebe/ti,teba/ťa,tebe,tebou"],
+["on","он","p","on,jeho/ho,jemu/mu,jeho/ho,ňom,ním"],["ona","она","p","ona,jej,jej,ju,nej,ňou"],["ono","оно","p","ono,jeho/ho,jemu/mu,jeho/ho,ňom,ním"],
+["my","мы","p","my,nás,nám,nás,nás,nami"],["vy","вы","p","vy,vás,vám,vás,vás,vami"],["oni","они","p","oni,ich,im,ich,nich,nimi"],
+["sa","себя","p",",seba,sebe/si,seba/sa,sebe,sebou"],
+["on (po predložke)","он после предлога","p",",neho,nemu,neho,ňom,ním"],["ona (po predložke)","она после предлога","p",",nej,nej,ňu,nej,ňou"],["oni (po predložke)","они после предлога","p",",nich,nim,nich,nich,nimi"],
+["kto","кто","p","kto,koho,komu,koho,kom,kým"],["čo","что","p","čo,čoho,čomu,čo,čom,čím"],["nikto","никто","p","nikto,nikoho,nikomu,nikoho,nikom,nikým"],
+["môj (m)","мой","a","môj,môjho,môjmu,môjho,mojom,mojím"],["moja (f)","моя","a","moja,mojej,mojej,moju,mojej,mojou"],["moje (n)","моё","a","moje,môjho,môjmu,moje,mojom,mojím"],
+["moji (pl, одуш.)","мои","a","moji,mojich,mojim,mojich,mojich,mojimi"],["moje (pl)","мои","a","moje,mojich,mojim,moje,mojich,mojimi"],
+["tvoj (m)","твой","a","tvoj,tvojho,tvojmu,tvojho,tvojom,tvojím"],["tvoja (f)","твоя","a","tvoja,tvojej,tvojej,tvoju,tvojej,tvojou"],
+["náš (m)","наш","a","náš,nášho,nášmu,nášho,našom,naším"],["naša (f)","наша","a","naša,našej,našej,našu,našej,našou"],["naše (n)","наше","a","naše,nášho,nášmu,naše,našom,naším"],
+["ten (m)","тот/этот","a","ten,toho,tomu,toho,tom,tým"],["tá (f)","та","a","tá,tej,tej,tú,tej,tou"],["to (n)","то","a","to,toho,tomu,to,tom,tým"],["tí (pl)","те","a","tí,tých,tým,tých,tých,tými"],
+["nový (m)","новый","a","nový,nového,novému,nového,novom,novým"],["nová (f)","новая","a","nová,novej,novej,novú,novej,novou"],["nové (n)","новое","a","nové,nového,novému,nové,novom,novým"],
+["noví (pl, одуш.)","новые","a","noví,nových,novým,nových,nových,novými"],["nové (pl)","новые","a","nové,nových,novým,nové,nových,novými"]];
+const PR=[["bez","G"],["do","G"],["od","G"],["z / zo","G"],["u","G"],["okolo","G"],["vedľa","G"],["blízko","G"],["podľa","G"],["okrem","G"],["počas","G"],["namiesto","G"],["pomocou","G"],["mimo","G"],
+["k / ku","D"],["vďaka","D"],["voči","D"],["proti","D"],["napriek","D"],["kvôli","D"],["naproti / oproti","D"],
+["pre","A"],["cez","A"],["na — куда?","A"],["v / vo — день недели","A"],["o — просить, бояться за","A"],["po — за чем (ísť po chlieb)","A"],["za — куда?","A"],["nad — куда?","A"],["pod — куда?","A"],["medzi — куда?","A"],
+["na — где?","L"],["v / vo — где?","L"],["o — о чём","L"],["po — после","L"],["pri","L"],
+["s / so","I"],["pred","I"],["za — где?","I"],["nad — где?","I"],["pod — где?","I"],["medzi — где?","I"]];
+const SE=[
+["Káva bez ___ (cukor).","cukru","bez:G"],["Idem do ___ (škola).","školy","do:G"],["Dostal som list od ___ (matka).","matky","od:G"],["Darček je od ___ (priateľ).","priateľa","od:G"],
+["Som zo ___ (Slovensko).","Slovenska","z:G"],["Pijem z ___ (pohár).","pohára","z:G"],["Bývam u ___ (babka).","babky","u:G"],["Bol som u ___ (lekár).","lekára","u:G"],
+["Sedím vedľa ___ (ona).","nej","vedľa:G"],["Park je blízko ___ (škola).","školy","blízko:G"],["Podľa ___ (učiteľ) je test ľahký.","učiteľa","podľa:G"],["Všetci okrem ___ (ja) prišli.","mňa","okrem:G"],
+["Počas ___ (leto) cestujem.","leta","počas:G"],["Namiesto ___ (káva) pijem čaj.","kávy","namiesto:G"],["Sedíme okolo ___ (stôl).","stola","okolo:G"],["Idem bez ___ (ty).","teba","bez:G"],
+["Idem bez ___ (oni).","nich","bez:G"],["Pýtam sa od ___ (on).","neho","od:G"],["Bez ___ (deti) je dom prázdny.","detí","bez:G"],["Idem do ___ (Košice).","Košíc","do:G"],
+["Som bez ___ (peniaze).","peňazí","bez:G"],["Prišiel som z ___ (hory).","hôr","z:G"],["Krájam chlieb pomocou ___ (nôž).","noža","pomocou:G"],["Idem do ___ (kuchyňa).","kuchyne","do:G"],
+["Idem k ___ (lekár).","lekárovi","k:D"],["Idem ku ___ (kamarátka).","kamarátke","ku:D"],["Vďaka ___ (ty) som tu.","tebe","vďaka:D"],["Napriek ___ (dážď) ideme von.","dažďu","napriek:D"],
+["Je milý voči ___ (deti).","deťom","voči:D"],["Som proti ___ (návrh).","návrhu","proti:D"],["Idem k ___ (my).","nám","k:D"],["Idem k ___ (ona).","nej","k:D"],["Idem k ___ (on).","nemu","k:D"],
+["Kvôli ___ (choroba) som doma.","chorobe","kvôli:D"],["Idem k ___ (rodičia).","rodičom","k:D"],["Obchod je oproti ___ (pošta).","pošte","oproti:D"],
+["Kniha je pre ___ (brat).","brata","pre:A"],["Dar je pre ___ (ja).","mňa","pre:A"],["Ideme cez ___ (ulica).","ulicu","cez:A"],["Čakám na ___ (autobus).","autobus","na:A"],["Idem na ___ (pošta).","poštu","na:A"],
+["Myslím na ___ (ona).","ňu","na:A"],["Dám knihu na ___ (stôl).","stôl","na:A"],["Prosím o ___ (pomoc).","pomoc","o:A"],["Bojím sa o ___ (ty).","teba","o:A"],["Idem na ___ (hory).","hory","na:A"],
+["V ___ (utorok) mám test.","utorok","v:A"],["Idem po ___ (chlieb).","chlieb","po:A"],["Dávam lampu nad ___ (stôl).","stôl","nad:A"],
+["Som v ___ (škola).","škole","v:L"],["Bývam v ___ (Bratislava).","Bratislave","v:L"],["Bývam v ___ (mesto).","meste","v:L"],["Stojím pri ___ (dvere).","dverách","pri:L"],["Po ___ (škola) ideme domov.","škole","po:L"],
+["Hovoríme o ___ (ty).","tebe","o:L"],["Rozprávam sa o ___ (on).","ňom","o:L"],["Sedím v ___ (auto).","aute","v:L"],["Pracujem na ___ (pošta).","pošte","na:L"],["Bývam na ___ (námestie).","námestí","na:L"],
+["Bol som na ___ (Slovensko).","Slovensku","na:L"],["Som v ___ (kuchyňa).","kuchyni","v:L"],["Sedíme pri ___ (rieka).","rieke","pri:L"],["Byt je v ___ (dom).","dome","v:L"],["Kniha leží na ___ (stôl).","stole","na:L"],
+["Hovoríme o ___ (ľudia).","ľuďoch","o:L"],["Bývam v ___ (Košice).","Košiciach","v:L"],["Hovoríme o ___ (rodičia).","rodičoch","o:L"],["Rozprávame sa o ___ (my).","nás","o:L"],
+["Idem s ___ (kamarát).","kamarátom","s:I"],["Pijem čaj s ___ (cukor).","cukrom","s:I"],["Idem so ___ (sestra).","sestrou","so:I"],["Idem s ___ (ty).","tebou","s:I"],["Idem s ___ (oni).","nimi","s:I"],
+["Hovorím s ___ (on).","ním","s:I"],["Pred ___ (dom) je záhrada.","domom","pred:I"],["Pred ___ (škola) stojí autobus.","školou","pred:I"],["Za ___ (dom) je les.","domom","za:I"],
+["Nad ___ (stôl) visí obraz.","stolom","nad:I"],["Pod ___ (stôl) je mačka.","stolom","pod:I"],["Medzi ___ (my) je pokoj.","nami","medzi:I"],["Cestujem ___ (vlak).","vlakom","—:I"],
+["Chcem byť ___ (lekár).","lekárom","—:I"],["Idem s ___ (kamaráti).","kamarátmi","s:I"],["Idem s ___ (rodičia).","rodičmi","s:I"],["Hovorím s ___ (deti).","deťmi","s:I"],["Stojím pred ___ (dvere).","dverami","pred:I"]];
+const NOTE=["Только мн.ч.: dvere, peniaze, okuliare, rodičia, Košice. Особые мн.ч.: človek → ľudia, dieťa → deti, oko → oči, ucho → uši, brat → bratia, priateľ → priatelia.",
+"Одушевлённые м.р.: Akuzatív = Genitív (vidím chlapa), неодушевлённые: Akuzatív = Nominatív (vidím stôl).","Genitív мн.ч. часто со вставной гласной или удлинением: žena → žien, matka → matiek, mesto → miest, škola → škôl, kniha → kníh, srdce → sŕdc.",
+"Genitív ед.ч. неодуш. м.р.: -a (stola) или -u (hradu, domu); Lokál: -e (stole, hrade) или -u (v lese).","Мягкие основы: -iam, -iach (ulica → uliciach), -ia/-ie у ср.р. (námestie → na námestí).",
+"После предлога местоимения 3 л. получают n-: od neho, k nemu, s ním, o ňom, pre neho, na ňu. Короткие формы (mi, ti, mu, ma, ťa, ho, si, sa) не ставятся после предлога и в начале фразы.",
+"Мн.ч. Nominatív одуш. м.р.: noví, tí, moji (одуш.) — но nové, tie, moje (неодуш., ж., ср.). Lokál не употребляется без предлога. Instrumentál мн.ч.: -mi после согласного (chlapmi, pánmi), -ami у большинства слов."];
+const ST={cat:new Set("mfnxpasr".split("")),cs:new Set([0,1,2,3,4,5]),nm:new Set([0,1]),mode:"write",cnt:50,ig:false};
+let Q=[],i=0,view="";
+const nm=s=>{s=s.trim().toLowerCase().replace(/\s+/g," ");return ST.ig?s.normalize("NFD").replace(/[\u0300-\u036f]/g,""):s};
+function items(){const o=[];
+N.forEach(n=>[3,4].forEach(k=>{const f=sp(n[k]);const pool=[...sp(n[3]),...sp(n[4])];
+f.forEach((w,c)=>o.push({k:n[2],c,num:k-3,lem:n[0],ru:n[1],a:w.split("/"),pool,info:`ед. ${sp(n[3])[c]||"—"} · мн. ${sp(n[4])[c]||"—"}`}))}));
+P.forEach(p=>{const f=sp(p[3]);const pool=f.flatMap(x=>x.split("/"));
+f.forEach((w,c)=>{if(w)o.push({k:p[2],c,num:-1,lem:p[0],ru:p[1],a:w.split("/"),pool,info:CS.map((z,j)=>z.slice(0,3)+": "+(f[j]||"—")).join(" · ")})})});
+SE.forEach(([t,a,r])=>{const [pp,cc]=r.split(":"),m=t.match(/\(([^)]+)\)/);let pool=[];
+if(m){const l=m[1].split(" ")[0],n=N.find(x=>x[0]==l),p=P.find(x=>x[0].split(" ")[0]==l);if(n)pool=[...sp(n[3]),...sp(n[4])];else if(p)pool=sp(p[3]).flatMap(x=>x.split("/"))}
+if(pool.length<4){const st=a.replace(/(ou|om|ovi|ách|och|mi|[aeiouyáéíóúýäô])$/,"");pool=pool.concat(["a","u","e","y","i","om","ou","ovi","ách","och","mi","ám"].map(e=>st+e))}
+o.push({k:"s",c:CK[cc],num:-1,t,a:[a],pool,info:(pp=="—"?"без предлога":pp)+" + "+CS[CK[cc]]})});
+PR.forEach(([t,c])=>o.push({k:"r",c:CK[c],num:-1,t,a:[CS[CK[c]]],pool:[],info:""}));
+return o}
+function dis(a,pool){return sh([...new Set(pool.flatMap(x=>x.split("/")))].filter(x=>x&&!a.includes(x))).slice(0,3)}
+function mk(x){const q={...x,done:false,ok:null,v:"",pick:null};q.show=x.a.join(" / ");
+q.mode=x.k=="r"?"t":ST.mode=="mix"?R(["w","t"]):ST.mode=="test"?"t":"w";
+if(x.k=="r"){q.p=`Какой падеж после предлога <b>${x.t}</b>?`;q.o=CS}
+else{q.p=x.t?x.t.replace("___","<span class=bl></span>"):`<b>${x.lem}</b> <small>${x.ru}</small><br>${CS[x.c]} <small>(${CQ[x.c]})</small>`+(x.num>=0?` · <small>${x.num?"мн. число":"ед. число"}</small>`:"");
+if(q.mode=="t")q.o=sh([q.show,...dis(x.a,x.pool)])}
+return q}
+function tg(n,k,on){on?ST[n].add(k):ST[n].delete(k)}
+function setup(){view="setup";const C={m:"Сущ. м.р.",f:"Сущ. ж.р.",n:"Сущ. ср.р.",x:"Исключения (pán, ľudia, deti, dvere…)",p:"Местоимения (ja, ty, on, kto…)",a:"Мой/наш, ten, nový",s:"Предложения с предлогами",r:"Какой падеж после предлога"};
+const ch=(n,k,t)=>`<label class=lb><input type=checkbox ${ST[n].has(k)?"checked":""} onchange="tg('${n}',${typeof k=="string"?`'${k}'`:k},this.checked)">${t}</label>`;
+const rd=(nme,key,list)=>list.map(([k,t])=>`<label class=lb><input type=radio name=${nme} ${ST[key]==k?"checked":""} onchange="ST.${key}=${typeof k=="string"?`'${k}'`:k}">${t}</label>`).join("");
+$("#app").innerHTML=`<div class=card><h3>Что тренируем</h3><div class=g>${Object.entries(C).map(([k,t])=>ch("cat",k,t)).join("")}</div>
+<h3>Падежи</h3><div class=g>${CS.map((c,j)=>ch("cs",j,c)).join("")}</div>
+<h3>Число</h3><div class=g>${ch("nm",0,"Единственное")}${ch("nm",1,"Множественное")}</div>
+<h3>Режим</h3><div class=g>${rd("md","mode",[["write","Вписывать"],["test","Тест"],["mix","Микс"]])}</div>
+<h3>Вопросов</h3><div class=g>${rd("ct","cnt",[[20,"20"],[50,"50"],[100,"100"],[9999,"Все"]])}</div>
+<h3>Проверка</h3><label class=lb><input type=checkbox onchange="ST.ig=this.checked">Не учитывать диакритику (š = s)</label>
+<p id=msg style="color:var(--b)"></p><button class=pri onclick=start()>Начать</button></div>`}
+function start(){const p=items().filter(x=>ST.cat.has(x.k)&&ST.cs.has(x.c)&&(x.num<0||ST.nm.has(x.num)));
+if(!p.length){$("#msg").textContent="Ничего не выбрано — отметь категории, падежи и число.";return}
+Q=sh(p).slice(0,ST.cnt).map(mk);i=0;view="quiz";draw()}
+function draw(){const q=Q[i];let h=`<div class=bar><span>Вопрос ${i+1} из ${Q.length}</span><span>✓ ${Q.filter(z=>z.ok).length} · ✗ ${Q.filter(z=>z.done&&!z.ok).length}</span></div><div class=card><div class=pr>${q.p}</div>`;
+if(q.mode=="t")h+=`<div class=opts>`+q.o.map((o,j)=>`<button class="opt ${q.done?(o==q.show?"g":j==q.pick?"b":""):""}" ${q.done?"disabled":""} onclick="pick(${j})">${o}</button>`).join("")+`</div>`;
+else h+=`<input id=in type=text autocomplete=off autocapitalize=off spellcheck=false placeholder="впиши форму…" ${q.done?"disabled":""}><div class=keys>`+[..."áäčďéíĺľňóôŕšťúýž"].map(c=>`<button class=k onmousedown="event.preventDefault()" onclick="ins('${c}')">${c}</button>`).join("")+`</div>`+(q.done?"":`<button class=pri onclick=chk()>Проверить</button>`);
+if(q.done)h+=`<div class="fb ${q.ok?"g":"b"}">${q.ok?"✓ Верно!":"✗ Неверно."} Правильно: <b>${q.show}</b>${q.info?`<div class=inf>${q.info}</div>`:""}</div>`;
+h+=`</div><div class=nav><button onclick="go(-1)">← Назад</button><button onclick="rs(i)">↻ Ещё раз</button><button onclick="go(1)">Далее →</button></div>
+<div class=chips>${Q.map((z,j)=>`<button class="ch ${z.done?(z.ok?"g":"b"):""} ${j==i?"cur":""}" onclick="i=${j};draw()">${j+1}</button>`).join("")}</div>
+<div class=nav><button onclick="rsAll()">Сбросить всё</button><button onclick="rsWrong()">Прорешать ошибки</button><button onclick="setup()">Настройки</button></div>`;
+$("#app").innerHTML=h;const e=$("#in");if(e){e.value=q.v;if(!q.done)e.focus()}}
+function pick(j){const q=Q[i];q.pick=j;q.done=true;q.ok=q.o[j]==q.show;draw()}
+function chk(){const q=Q[i],v=$("#in").value;q.v=v;const A=new Set(q.a.map(nm)),t=v.split("/").map(nm).filter(Boolean);q.ok=t.length>0&&t.every(x=>A.has(x));q.done=true;draw()}
+function ins(c){const e=$("#in");if(!e||e.disabled)return;const s=e.selectionStart;e.value=e.value.slice(0,s)+c+e.value.slice(e.selectionEnd);e.focus();e.setSelectionRange(s+1,s+1)}
+function go(d){i=Math.max(0,Math.min(Q.length-1,i+d));draw()}
+function rz(q){q.done=false;q.ok=null;q.v="";q.pick=null;if(q.mode=="t"&&q.k!="r")q.o=sh(q.o)}
+function rs(j){rz(Q[j]);draw()}
+function rsAll(){Q.forEach(rz);i=0;draw()}
+function rsWrong(){const w=Q.map((q,j)=>q.done&&!q.ok?j:-1).filter(j=>j>=0);if(!w.length)return;w.forEach(j=>rz(Q[j]));i=w[0];draw()}
+function refv(){view="ref";let h="<h3>Существительные</h3>";
+N.forEach(n=>{const a=sp(n[3]),b=sp(n[4]);h+=`<details><summary><b>${n[0]}</b> — ${n[1]}</summary><table><tr><th></th><th>ед.</th><th>мн.</th></tr>`+CS.map((c,j)=>`<tr><td>${c}</td><td>${a[j]||"—"}</td><td>${b[j]||"—"}</td></tr>`).join("")+"</table></details>"});
+h+="<h3>Местоимения и прилагательные</h3>";
+P.forEach(p=>{const f=sp(p[3]);h+=`<details><summary><b>${p[0]}</b> — ${p[1]}</summary><table>`+CS.map((c,j)=>`<tr><td>${c}</td><td>${f[j]||"—"}</td></tr>`).join("")+"</table></details>"});
+h+="<h3>Предлоги</h3>";CS.forEach((c,j)=>{const l=PR.filter(x=>CK[x[1]]==j).map(x=>x[0]);if(l.length)h+=`<p><b>${c}:</b> ${l.join(", ")}</p>`});
+h+="<h3>Исключения и правила</h3><ul>"+NOTE.map(t=>`<li>${t}</li>`).join("")+"</ul>";
+$("#app").innerHTML=h}
+document.addEventListener("keydown",e=>{if(e.key=="Enter"&&view=="quiz"){const q=Q[i];if(q.done)go(1);else if(q.mode=="w")chk()}});
+setup();
+</script></body></html>
